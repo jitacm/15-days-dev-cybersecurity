@@ -42,6 +42,17 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(path.stat().st_mode & 0o777, 0o666)
             self.assertEqual(path.read_text(), "fiction")
 
+    @unittest.skipUnless(os.name == "posix", "POSIX mode bits")
+    def test_sticky_bit_warning(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, mode in (("open", 0o777), ("sticky", 0o1777)):
+                (root / name).mkdir()
+                (root / name).chmod(mode)
+            rows, _ = scan_directory(root)
+            found = {row["name"]: any("sticky" in w for w in row["warnings"]) for row in rows}
+            self.assertEqual(found, {"open": True, "sticky": False})
+
     @unittest.skipUnless(os.name == "posix", "Needs local symlink support")
     def test_link_not_followed(self):
         with tempfile.TemporaryDirectory() as directory:

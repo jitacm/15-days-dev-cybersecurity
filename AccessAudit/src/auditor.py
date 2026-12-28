@@ -28,6 +28,8 @@ def audit_entry(path: Path) -> dict:
     if os.name == "posix":
         if mode & stat.S_IWOTH:
             warnings.append("Other users can write (review whether intended)")
+            if kind == "directory" and not mode & stat.S_ISVTX:
+                warnings.append("No sticky bit: others may delete or rename files here")
         if mode & stat.S_IWGRP:
             warnings.append("Group can write (review group membership)")
         if kind == "file" and mode & stat.S_ISUID:
