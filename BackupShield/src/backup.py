@@ -47,8 +47,7 @@ def check_tree(source: Path) -> None:
     def walk_error(error: OSError) -> None:
         raise error
 
-    for directory, dirs, files in os.walk(source, followlinks=False,
-                                         onerror=walk_error):
+    for directory, dirs, files in os.walk(source, followlinks=False, onerror=walk_error):
         for name in dirs + files:
             item = Path(directory) / name
             item_mode = item.lstat().st_mode
@@ -78,11 +77,9 @@ def create_backup(source: Path) -> Path:
                 raise BackupError("Source cannot contain or be inside project storage.")
         check_tree(source)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        # mkdtemp makes a unique private directory even within the same second.
         work = Path(tempfile.mkdtemp(prefix=f"pending_{timestamp}_", dir=backups))
         copy_item(source, work / source.name)
         target = backups / work.name.replace("pending_", "backup_", 1)
-        # A second guard protects against an existing target; never replace it.
         if target.exists() or target.is_symlink():
             raise BackupError("Backup name collision; retry.")
         work.rename(target)
@@ -112,11 +109,36 @@ def list_backups() -> list[Path]:
         raise BackupError("Unable to list backups.") from exc
 
 
+def backup_storage_summary() -> tuple[int, int, int]:
+    """Return backup count, regular-file count and apparent bytes.
+
+    File contents are never opened. Symlinks and special files are excluded;
+    byte totals reflect logical file sizes, not allocated disk blocks.
+    """
+    backup_count = 0
+    file_count = 0
+    total_bytes = 0
+    try:
+        for snapshot in list_backups():
+            backup_count += 1
+            for directory, dirs, files in os.walk(snapshot, followlinks=False):
+                dirs[:] = [name for name in dirs
+                           if not (Path(directory) / name).is_symlink()]
+                for name in files:
+                    item = Path(directory) / name
+                    info = item.lstat()
+                    if stat.S_ISREG(info.st_mode):
+                        file_count += 1
+                        total_bytes += info.st_size
+    except OSError as exc:
+        raise BackupError("Unable to calculate backup storage usage.") from exc
+    return backup_count, file_count, total_bytes
+
+
 def restore_backup(name: str) -> Path:
     """Copy one listed backup to a new, uniquely named restoration folder."""
     work = None
     try:
-        # Accept exact IDs from the local listing, never arbitrary paths.
         matches = [path for path in list_backups() if path.name == name]
         if len(matches) != 1:
             raise BackupError("Backup not found.")

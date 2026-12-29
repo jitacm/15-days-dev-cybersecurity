@@ -2,7 +2,8 @@
 
 from pathlib import Path
 
-from src.backup import BackupError, create_backup, list_backups, restore_backup
+from src.backup import (BackupError, backup_storage_summary, create_backup,
+                        list_backups, restore_backup)
 from src.display import show_backups
 
 ROOT = Path(__file__).resolve().parent
@@ -11,7 +12,8 @@ MENU = """
 2. Back up sample folder
 3. List backups
 4. Restore backup to a new folder
-5. Exit
+5. Show storage usage summary
+6. Exit
 """
 
 
@@ -52,6 +54,12 @@ def main() -> None:
                 result = restore_backup(backups[number - 1].name)
                 print(f"Restored copy: restored/{result.name}")
             elif choice == "5":
+                count, files, size = backup_storage_summary()
+                print("Completed backups:", count)
+                print("Regular files:", files)
+                print(f"Total apparent size: {size:,} bytes")
+                print("Note: apparent size is the sum of file lengths, not allocated disk space.")
+            elif choice == "6":
                 print("Goodbye.")
                 return
             else:
