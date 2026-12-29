@@ -5,7 +5,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.auditor import AuditError, scan_directory, summarize
+from src.auditor import (
+    AuditError,
+    scan_directory,
+    summarize,
+    recommendations_for,
+)
 
 
 class AuditTests(unittest.TestCase):
@@ -53,6 +58,28 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(link["kind"], "link")
             self.assertEqual(link["warnings"], [])
 
+    def test_security_recommendations(self):
+        warnings = [
+            "Other users can write (review whether intended)",
+            "Group can write (review group membership)",
+            "Set-user-ID bit is present (review necessity)",
+            "Set-group-ID bit is present (review necessity)",
+        ]
 
+        recommendations = recommendations_for(warnings)
+
+        self.assertEqual(len(recommendations), 4)
+        self.assertTrue(
+            any("local user" in item for item in recommendations)
+        )
+        self.assertTrue(
+            any("group member" in item for item in recommendations)
+        )
+
+    def test_unknown_warning_has_no_recommendation(self):
+        self.assertEqual(
+            recommendations_for(["Unknown warning"]),
+            [],
+        )
 if __name__ == "__main__":
     unittest.main()

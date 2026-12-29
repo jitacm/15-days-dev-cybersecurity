@@ -3,17 +3,28 @@
 
 def safe_text(value: str) -> str:
     """Escape control characters in filenames before displaying them."""
-    return "".join(char if char.isprintable() else repr(char)[1:-1]
-                   for char in value)
+    return "".join(
+        char if char.isprintable() else repr(char)[1:-1]
+        for char in value
+    )
 
 
 def show_results(results: list[dict]) -> None:
     if not results:
         print("No inspectable entries.")
+
     for row in results:
-        print(f"\n{safe_text(row['name'])} | {row['kind']} | {row['mode']}")
+        print(
+            f"\n{safe_text(row['name'])} | "
+            f"{row['kind']} | {row['mode']}"
+        )
+
         for warning in row["warnings"]:
             print(f"  REVIEW: {warning}")
+
+        for recommendation in row.get("recommendations", []):
+            print(f"  SUGGESTION: {recommendation}")
+
         print(f"  {row['note']}")
 
 
