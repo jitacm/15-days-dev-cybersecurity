@@ -2,8 +2,9 @@
 
 from pathlib import Path
 
-from src.backup import BackupError, create_backup, list_backups, restore_backup
-from src.display import show_backups
+from src.backup import (BackupError, create_backup, list_backups, restore_backup,
+                        verify_backup)
+from src.display import show_backups, show_integrity
 
 ROOT = Path(__file__).resolve().parent
 MENU = """
@@ -12,7 +13,22 @@ MENU = """
 3. List backups
 4. Restore backup to a new folder
 5. Exit
+6. Verify backup integrity
 """
+
+
+def choose_backup() -> str | None:
+    """Show the numbered list and return the chosen backup ID."""
+    backups = list_backups()
+    show_backups(backups)
+    if not backups:
+        return None
+    selected = input("Backup number: ").strip()
+    if (selected.isascii() and selected.isdecimal() and len(selected) <= 10
+            and 1 <= int(selected) <= len(backups)):
+        return backups[int(selected) - 1].name
+    print("Invalid backup number.")
+    return None
 
 
 def main() -> None:
@@ -37,23 +53,17 @@ def main() -> None:
             elif choice == "3":
                 show_backups(list_backups())
             elif choice == "4":
-                backups = list_backups()
-                show_backups(backups)
-                if not backups:
-                    continue
-                selected = input("Backup number: ").strip()
-                if not selected.isascii() or not selected.isdecimal() or len(selected) > 10:
-                    print("Invalid backup number.")
-                    continue
-                number = int(selected)
-                if not 1 <= number <= len(backups):
-                    print("Invalid backup number.")
-                    continue
-                result = restore_backup(backups[number - 1].name)
-                print(f"Restored copy: restored/{result.name}")
+                name = choose_backup()
+                if name is not None:
+                    result = restore_backup(name)
+                    print(f"Restored copy: restored/{result.name}")
             elif choice == "5":
                 print("Goodbye.")
                 return
+            elif choice == "6":
+                name = choose_backup()
+                if name is not None:
+                    show_integrity(verify_backup(name))
             else:
                 print("Invalid choice.")
         except BackupError as error:

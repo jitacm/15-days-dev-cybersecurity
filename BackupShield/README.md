@@ -48,6 +48,7 @@ No external dependencies, cloud services or paid APIs are required.
 | 3 | List completed backups. |
 | 4 | Select a backup and restore a new copy in restored/. |
 | 5 | Exit. |
+| 6 | Check a backup against the checksums recorded when it was made. |
 
 Each backup uses a timestamp plus a random suffix, such as
 `backup_20261228_093000_a1b2c3d4`. Copying first occurs in a temporary pending
@@ -60,7 +61,7 @@ backup or earlier restoration.
 | Concept | Application |
 |---|---|
 | Availability | A separate copy helps recovery after some accidental data-loss events. |
-| Integrity | Future checks can verify a backup has not changed; they are not yet implemented. |
+| Integrity | SHA-256 checksums show whether a backup changed after it was made. |
 | Confidentiality | Backup copies can contain sensitive material and must be protected. |
 | Recovery | Restore into a distinct location, inspect the copy, then decide how to use it. |
 | Defense in depth | A local copy alone does not protect against device failure, ransomware or theft. |
@@ -84,7 +85,8 @@ BackupShield/
 ├── src/
 │   ├── __init__.py
 │   ├── backup.py
-│   └── display.py
+│   ├── display.py
+│   └── integrity.py
 ├── samples/
 │   ├── notes.txt
 │   └── documents/
@@ -92,7 +94,9 @@ BackupShield/
 │       └── tasks.csv
 ├── backups/.gitkeep
 ├── restored/.gitkeep
-├── tests/test_backup.py
+├── tests/
+│   ├── test_backup.py
+│   └── test_integrity.py
 ├── main.py
 ├── requirements.txt
 ├── .gitignore
@@ -104,11 +108,13 @@ BackupShield/
 |---|---|
 | main.py | Menu and user input |
 | src/backup.py | Validation, storage setup, copy, listing and restore |
-| src/display.py | Numbered list presentation |
+| src/display.py | Numbered list and integrity results |
+| src/integrity.py | SHA-256 records and comparison |
 | samples/ | Fictional training documents |
 | backups/ | Local completed snapshots |
 | restored/ | User-requested restoration copies |
 | tests/test_backup.py | Core safety and functionality regression tests |
+| tests/test_integrity.py | Integrity record and verification tests |
 
 ## Installation and running
 
@@ -140,6 +146,27 @@ Storage is relative to the application directory, while user-entered relative
 source paths are interpreted from the current working directory. The tool
 rejects sources that would include or reside in its storage directories.
 
+## Verify a backup
+
+Choose 6 and pick a backup. BackupShield reads every file again and compares it
+with the SHA-256 checksums saved when the backup was made. After an edit to one
+file, a check looks like this:
+
+```text
+Changed: samples/notes.txt
+Backup does not match its record.
+```
+
+- Checksums are stored beside the backup in `backups/<backup id>.sha256.json`.
+  The file lists relative names, so keep it as private as the backup.
+- Backups made before this feature have no record and cannot be verified.
+- A match means the files are the same as when the copy finished. It does not
+  prove that the source was correct.
+- This finds accidental damage. Someone who can edit both the backup and its
+  record can hide a change.
+- Empty folders, timestamps and permissions are not checked. Restoring does not
+  verify first.
+
 ## Test the project
 
 ```bash
@@ -164,13 +191,13 @@ invalid backup IDs, special file types and source/storage overlap.
 - Copies are not point-in-time snapshots and can be inconsistent if source
   files change during backup. Some ACLs, ownership and extended metadata may
   not be preserved.
-- There is no integrity verification, compression, scheduling, encryption,
+- There is no compression, scheduling, encryption,
   retention or automatic deletion. No guarantee of recovery or compliance.
 - Very large copies may consume available disk space; check capacity first.
 
 ## Open contribution opportunities
 
-Incremental backups, scheduled backups, encryption design, integrity hashing,
+Incremental backups, scheduled backups, encryption design,
 duplication detection, retention policies, selective restoration, storage
 analytics, activity reports and stronger testing are available for
 contributions. See [CONTRIBUTING.md](CONTRIBUTING.md).
