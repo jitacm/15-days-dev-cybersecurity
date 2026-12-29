@@ -7,6 +7,8 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
+from src.integrity import IntegrityReport, compare, record_path, write_record
+
 ROOT = Path(__file__).resolve().parent.parent
 BACKUPS = ROOT / "backups"
 RESTORED = ROOT / "restored"
@@ -64,9 +66,18 @@ def copy_item(source: Path, destination: Path) -> None:
         shutil.copy2(source, destination)
 
 
+def discard(work: Path | None, record: Path | None = None) -> None:
+    """Remove unfinished output that this run created."""
+    if record is not None:
+        record.unlink(missing_ok=True)
+    if work is not None and work.exists():
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def create_backup(source: Path) -> Path:
     """Create a timestamped snapshot containing one file or folder."""
     work = None
+    record = None
     try:
         if source.is_symlink():
             raise BackupError("Symbolic links are not supported.")
@@ -85,15 +96,19 @@ def create_backup(source: Path) -> Path:
         # A second guard protects against an existing target; never replace it.
         if target.exists() or target.is_symlink():
             raise BackupError("Backup name collision; retry.")
+        # Record first, so every backup that gets listed can be verified.
+        pending_record = record_path(target)
+        if pending_record.exists() or pending_record.is_symlink():
+            raise BackupError("Backup name collision; retry.")
+        record = pending_record
+        write_record(work, record)
         work.rename(target)
         return target
     except BackupError:
-        if work is not None and work.exists():
-            shutil.rmtree(work, ignore_errors=True)
+        discard(work, record)
         raise
     except (OSError, ValueError, RuntimeError) as exc:
-        if work is not None and work.exists():
-            shutil.rmtree(work, ignore_errors=True)
+        discard(work, record)
         raise BackupError("Backup failed. Check the path, access and free space.") from exc
 
 
@@ -112,15 +127,35 @@ def list_backups() -> list[Path]:
         raise BackupError("Unable to list backups.") from exc
 
 
+def find_backup(name: str) -> Path:
+    """Accept exact IDs from the local listing, never arbitrary paths."""
+    matches = [path for path in list_backups() if path.name == name]
+    if len(matches) != 1:
+        raise BackupError("Backup not found.")
+    return matches[0]
+
+
+def verify_backup(name: str) -> IntegrityReport | None:
+    """Compare a backup with its record. Return None if it has no record."""
+    snapshot = find_backup(name)
+    record = record_path(snapshot)
+    try:
+        if record.is_symlink():
+            raise BackupError("Integrity record must not be a symbolic link.")
+        if not record.exists():
+            return None
+        return compare(snapshot, record)
+    except ValueError as exc:
+        raise BackupError("Integrity record is damaged. The backup cannot be verified.") from exc
+    except (OSError, RuntimeError) as exc:
+        raise BackupError("Verification failed. Check access to the backup.") from exc
+
+
 def restore_backup(name: str) -> Path:
     """Copy one listed backup to a new, uniquely named restoration folder."""
     work = None
     try:
-        # Accept exact IDs from the local listing, never arbitrary paths.
-        matches = [path for path in list_backups() if path.name == name]
-        if len(matches) != 1:
-            raise BackupError("Backup not found.")
-        snapshot = matches[0]
+        snapshot = find_backup(name)
         items = list(snapshot.iterdir())
         if len(items) != 1:
             raise BackupError("Backup folder has an invalid structure.")
@@ -130,10 +165,8 @@ def restore_backup(name: str) -> Path:
         copy_item(items[0], work / items[0].name)
         return work
     except BackupError:
-        if work is not None and work.exists():
-            shutil.rmtree(work, ignore_errors=True)
+        discard(work)
         raise
     except (OSError, ValueError, RuntimeError) as exc:
-        if work is not None and work.exists():
-            shutil.rmtree(work, ignore_errors=True)
+        discard(work)
         raise BackupError("Restore failed. Check access and free space.") from exc
