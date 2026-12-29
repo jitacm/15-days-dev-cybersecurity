@@ -30,7 +30,12 @@ def main() -> None:
                     if not raw:
                         print("Enter a directory path.")
                         continue
-                    path = Path(raw).expanduser()
+                    try:
+                        path = Path(raw).expanduser()
+                    except RuntimeError:
+                        # pathlib raises this when "~" or "~name" has no home.
+                        print("Scan failed: unable to resolve the home directory.")
+                        continue
                 else:
                     path = ROOT / "samples"
                 results, skipped = scan_directory(path)

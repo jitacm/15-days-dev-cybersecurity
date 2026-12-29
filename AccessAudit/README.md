@@ -91,7 +91,9 @@ AccessAudit/
 │   ├── notes.txt
 │   ├── policy.txt
 │   └── team/example.txt
-├── tests/test_auditor.py
+├── tests/
+│   ├── test_auditor.py
+│   └── test_main.py
 ├── main.py
 ├── requirements.txt
 ├── .gitignore
@@ -106,6 +108,7 @@ AccessAudit/
 | src/display.py | Safe terminal rendering and summary presentation |
 | samples/ | Non-sensitive practice documents |
 | tests/test_auditor.py | Basic regression tests |
+| tests/test_main.py | Menu recovery tests |
 
 ## Installation and running
 
@@ -168,7 +171,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for actionable requirements.
 
 - **No inspectable entries:** the folder may be empty.
 - **Scan failed:** check path spelling, access permissions and whether it is a
-  symbolic link.
+  symbolic link. If the path starts with `~`, enter the full path instead.
 - **Windows warnings absent:** only approximate modes are displayed; no POSIX
   risk classification is applied on Windows.
 
