@@ -13,6 +13,7 @@ People receive messages with unusual sender metadata, misleading link labels or 
 
 - Structured MIME email and plain text parsing with graceful handling of missing headers.
 - Sender domain and Reply-To comparison against a configurable fictional organization list.
+- Look-alike domain checks for the sender, Reply-To and links, with the imitated domain and the trick explained.
 - Configurable keyword-based language observations, offline URL structure checks, and filename-only attachment review.
 - Weighted 0–100 educational score and component-level explanations with defensive verification actions.
 - Terminal analysis with JSON and CSV indicator exports that omit message addresses, body, URLs and attachment names.
@@ -58,7 +59,7 @@ python main.py --input data/samples/normal/college-announcement.eml --export
 
 ## Input and sample dataset
 
-Use a locally saved `.eml` or `.txt` file (up to 5 MiB). Plain text may include email-style headers or only a body. The packaged 22 examples are grouped in `normal/`, `review_required/` and `malformed/`. The expected indicator map is `data/samples/expected_findings.json`.
+Use a locally saved `.eml` or `.txt` file (up to 5 MiB). Plain text may include email-style headers or only a body. The packaged 25 examples are grouped in `normal/`, `review_required/` and `malformed/`. The expected indicator map is `data/samples/expected_findings.json`.
 
 Default sample: `data/samples/review_required/reply-mismatch.eml`. Input data is read only during normal operation.
 
@@ -68,12 +69,26 @@ Default sample: `data/samples/review_required/reply-mismatch.eml`. Input data is
 
 Each export creates a fresh run directory beneath `reports/`. Existing reports and input files are not overwritten.
 
+### Look-alike domains
+
+A domain is compared with `expected_domains` in `config/rules.json`. The comparison is offline.
+
+| Trick | Example for `example.com` |
+|---|---|
+| Characters that look alike, including punycode | `examp1e.com`, `exarnple.com`, `xn--exmple-4nf.com` |
+| The trusted name placed inside another domain | `example.com.login.test` |
+| A one-character spelling change | `exmple.com`, `exmaple.com` |
+
+Real subdomains such as `mail.example.com` are not reported. The spelling rule needs a name of at least five letters and the same ending, so `example.net` stays an ordinary outside domain. A real organization can have a similar name, so treat a match as a reason to check, not as proof.
+
+The weights are `lookalike_sender`, `lookalike_reply` and `lookalike_url`. A custom `rules.json` needs these three keys.
+
 Each configured indicator contributes once per category. Scores are capped at 100: LOW 0–29, MEDIUM 30–59, HIGH 60–100. These are educational weights, not probabilities. Organization domains represent the supplied classroom baseline, not a global trust list. Compare suspicious requests through a known independent channel.
 
 ## Source layout
 
 `main.py` initializes navigation; `src/` contains parser, analysis, model, UI, utility and report modules.
-Key files: src/email_parser.py · src/models.py · src/risk_engine.py · src/reporter.py · config/rules.json.
+Key files: src/email_parser.py · src/lookalike.py · src/models.py · src/risk_engine.py · src/reporter.py · config/rules.json.
 
 - `data/samples/` — synthetic input fixtures.
 - `assets/images/` — original generated banner and concept illustration.
@@ -87,7 +102,7 @@ Key files: src/email_parser.py · src/models.py · src/risk_engine.py · src/rep
 python -m unittest discover -v
 ```
 
-All sample expectations are checked, normal fixtures have no indicators, score is bounded, missing input raises an error, reports exclude sender metadata and exports do not overwrite prior output. Read [test cases](tests/TEST_CASES.md) for details.
+All sample expectations are checked, normal fixtures have no indicators, score is bounded, missing input raises an error, reports exclude sender metadata and exports do not overwrite prior output. Look-alike rules are tested against imitations and ordinary domains. Read [test cases](tests/TEST_CASES.md) for details.
 
 ## Defensive educational use
 

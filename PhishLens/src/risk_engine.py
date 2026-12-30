@@ -4,10 +4,15 @@ import re
 from pathlib import PurePath
 from urllib.parse import urlsplit
 
+from .lookalike import imitated_domain, is_trusted
 from .models import EmailRecord, Finding
 
 ADDRESS = re.compile(
     r"^[^\s@<>]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$", re.I
+)
+# A label such as "www.example.com/help" that a reader takes for an address.
+BARE_ADDRESS = re.compile(
+    r"^((?:[a-z0-9-]+\.)+[a-z]{2,63})(?::\d+)?(?:[/?#]\S*)?$", re.I
 )
 HOST = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$", re.I)
 
@@ -45,6 +50,25 @@ class RiskEngine:
     ) -> Finding:
         return Finding(key, component, description, self.rules["weights"][key], action)
 
+    def trusted_domains(self) -> set[str]:
+        return {domain.lower() for domain in self.rules["expected_domains"]}
+
+    def shows_other_host(self, label: str, host: str) -> bool:
+        """Detect a label without a scheme that names a different website.
+
+        Only "www." labels and trusted domains count, so a label like
+        "report.pdf" is not mistaken for an address.
+        """
+        match = BARE_ADDRESS.fullmatch(label)
+        if not match:
+            return False
+        shown = match.group(1).lower()
+        if not shown.startswith("www.") and not is_trusted(
+            shown, self.trusted_domains()
+        ):
+            return False
+        return shown.removeprefix("www.") != host.lower().removeprefix("www.")
+
     def sender(self, email: EmailRecord) -> list[Finding]:
         findings = []
 
@@ -58,7 +82,7 @@ class RiskEngine:
                 )
             )
 
-        domains = {domain.lower() for domain in self.rules["expected_domains"]}
+        domains = self.trusted_domains()
         if not email.sender:
             add("missing_sender", "Sender header missing.")
         elif not ADDRESS.fullmatch(email.sender):
@@ -80,6 +104,20 @@ class RiskEngine:
                 != email.reply_to.rsplit("@", 1)[1].lower()
             ):
                 add("reply_mismatch", "Sender and Reply-To domains differ.")
+        sender_host = email.sender.rpartition("@")[2]
+        for key, header, address in (
+            ("lookalike_sender", "Sender", email.sender),
+            ("lookalike_reply", "Reply-To", email.reply_to),
+        ):
+            _, at, host = address.rpartition("@")
+            if not at or (key == "lookalike_reply" and host == sender_host):
+                continue
+            imitation = imitated_domain(host, domains)
+            if imitation:
+                add(
+                    key,
+                    f"{header} domain imitates {imitation[0]} using {imitation[1]}.",
+                )
         if email.defects:
             add("malformed", "Message parser reported one or more structural defects.")
         return findings
@@ -133,6 +171,11 @@ class RiskEngine:
                     keys["invalid_url"] = (
                         "A URL contains unusual user-information syntax."
                     )
+            imitation = imitated_domain(host, self.trusted_domains())
+            if imitation:
+                keys["lookalike_url"] = (
+                    f"A link domain imitates {imitation[0]} using {imitation[1]}."
+                )
             if len(target) > self.rules["max_url_length"]:
                 keys["long_url"] = "A URL exceeds the configured length threshold."
             if label.lower().startswith(("http://", "https://")):
@@ -163,6 +206,10 @@ class RiskEngine:
                     keys["display_mismatch"] = (
                         "Visible URL differs from the actual destination."
                     )
+            elif self.shows_other_host(label, host):
+                keys["display_mismatch"] = (
+                    "Visible address differs from the actual destination."
+                )
         for key, description in keys.items():
             findings.append(
                 self.finding(

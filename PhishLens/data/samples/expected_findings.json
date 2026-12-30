@@ -41,6 +41,19 @@
   "long-url.eml": [
     "long_url"
   ],
+  "lookalike-sender.eml": [
+    "lookalike_sender",
+    "unexpected_sender"
+  ],
+  "embedded-domain.eml": [
+    "lookalike_sender",
+    "unexpected_sender"
+  ],
+  "lookalike-link.eml": [
+    "display_mismatch",
+    "lookalike_url",
+    "unexpected_url"
+  ],
   "missing-from.eml": [
     "missing_sender"
   ],
