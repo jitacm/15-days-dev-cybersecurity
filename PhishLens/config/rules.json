@@ -1,0 +1,61 @@
+{
+  "expected_domains": [
+    "example.com",
+    "example.org"
+  ],
+  "max_url_length": 160,
+  "review_extensions": [
+    ".exe",
+    ".bat",
+    ".cmd",
+    ".scr",
+    ".msi",
+    ".js",
+    ".ps1",
+    ".vbs"
+  ],
+  "keywords": {
+    "urgency": [
+      "urgent",
+      "act now",
+      "immediately"
+    ],
+    "personal_information": [
+      "personal information",
+      "identity details"
+    ],
+    "suspension": [
+      "account suspension",
+      "account suspended"
+    ],
+    "payment": [
+      "unexpected payment",
+      "payment request"
+    ],
+    "verification": [
+      "verification required",
+      "verify your account"
+    ]
+  },
+  "weights": {
+    "missing_sender": 25,
+    "invalid_sender": 20,
+    "invalid_reply": 15,
+    "unexpected_sender": 12,
+    "reply_mismatch": 20,
+    "malformed": 10,
+    "urgency": 12,
+    "personal_information": 20,
+    "suspension": 18,
+    "payment": 18,
+    "verification": 12,
+    "invalid_url": 20,
+    "http_url": 10,
+    "unexpected_url": 15,
+    "long_url": 8,
+    "display_mismatch": 25,
+    "executable_name": 25,
+    "multiple_extensions": 12,
+    "filename_inconsistency": 10
+  }
+}

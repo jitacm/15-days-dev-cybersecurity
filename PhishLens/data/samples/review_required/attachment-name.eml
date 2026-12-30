@@ -1,0 +1,22 @@
+From: Campus Office <notice@example.com>
+To: reader@example.org
+Date: Wed, 30 Dec 2026 09:00:00 +0000
+Subject: Filename example
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============2991870409809724800=="
+
+--===============2991870409809724800==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Synthetic attachment metadata.
+
+--===============2991870409809724800==
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="demo.pdf.exe"
+MIME-Version: 1.0
+
+SGFybWxlc3MgZWR1Y2F0aW9uYWwgdGV4dCBvbmx5Lg==
+
+--===============2991870409809724800==--

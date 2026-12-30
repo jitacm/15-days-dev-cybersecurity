@@ -1,0 +1,55 @@
+{
+  "college-announcement.eml": [],
+  "meeting.eml": [],
+  "event.eml": [],
+  "library.eml": [],
+  "team.eml": [],
+  "calendar.eml": [],
+  "newsletter.eml": [],
+  "attachment.eml": [],
+  "reply-mismatch.eml": [
+    "reply_mismatch"
+  ],
+  "unknown-sender.eml": [
+    "unexpected_sender"
+  ],
+  "urgency.eml": [
+    "urgency"
+  ],
+  "information.eml": [
+    "personal_information"
+  ],
+  "suspension.eml": [
+    "suspension"
+  ],
+  "payment.eml": [
+    "payment"
+  ],
+  "verification.eml": [
+    "verification"
+  ],
+  "http-reference.eml": [
+    "http_url"
+  ],
+  "link-mismatch.eml": [
+    "display_mismatch"
+  ],
+  "attachment-name.eml": [
+    "executable_name",
+    "multiple_extensions"
+  ],
+  "long-url.eml": [
+    "long_url"
+  ],
+  "missing-from.eml": [
+    "missing_sender"
+  ],
+  "invalid-from.eml": [
+    "invalid_sender",
+    "malformed"
+  ],
+  "plain-text.txt": [
+    "missing_sender",
+    "malformed"
+  ]
+}
