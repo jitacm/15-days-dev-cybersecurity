@@ -28,7 +28,19 @@ def display_help():
     """Describe the workflow and the role of the secret key."""
     print("""
 Use only local files you own or have permission to protect.
-Enter paths without quotes. Select one file up to 10 MB at a time.
+Enter file paths without quotation marks.
+Spaces in folder and file names are supported.
+Select one file up to 10 MB at a time.
+
+PATH EXAMPLES
+
+Windows:
+  C:\\Users\\Student\\Documents\\My Files\\sample.txt
+
+Relative path:
+  samples/sample.txt
+
+Do not type quotation marks around either path.
 
 1. Choose a new .key path in a private folder outside the project.
    The key is a random secret used to lock and unlock the data.
@@ -43,7 +55,6 @@ and restored files remain readable. Protect them separately.
 Copy your key to private offline storage and test the backup on a
 sample. A newly generated key cannot unlock earlier files.""")
     print(WARNING)
-
 
 def handle_choice(choice):
     """Prompt for one operation at a time."""
