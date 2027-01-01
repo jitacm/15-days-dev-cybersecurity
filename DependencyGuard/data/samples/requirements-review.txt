@@ -1,0 +1,9 @@
+# Fictional package declarations; do not install them.
+campus-parser==2.0.0
+demo_archive==1.3
+study-tools>=2.5
+lab-display==2.0
+campus_parser==2.4
+marker-demo==1.0; python_version < "3.11"
+unknown-sample==1.0
+-r additional.txt

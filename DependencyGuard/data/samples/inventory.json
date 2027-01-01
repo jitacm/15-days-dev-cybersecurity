@@ -1,0 +1,16 @@
+{
+  "dependencies": [
+    {
+      "name": "campus-parser",
+      "version": "2.1"
+    },
+    {
+      "name": "demo-archive",
+      "version": "1.5"
+    },
+    {
+      "name": "study-tools",
+      "version": "3.0"
+    }
+  ]
+}
