@@ -1,0 +1,5 @@
+timestamp,evidence,category,description
+2026-12-30T10:00:00+05:30,EV-02,review,Classroom event review completed
+2026-12-30T04:00:00Z,EV-01,collection,Synthetic note registered
+2026-12-30T05:00:00Z,EV-03,inventory,Inventory recorded
+2026-12-30T04:15:00Z,EV-02,collection,Synthetic summary registered

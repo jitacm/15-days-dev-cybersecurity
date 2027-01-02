@@ -1,0 +1,22 @@
+{
+  "case_id": "EDU-CASE-01",
+  "evidence": [
+    {
+      "id": "EV-01",
+      "path": "evidence/device-note.txt",
+      "sha256": "c954a2e6dde089369e4e4ca3d65904f5b1ad63c5cbcc50b6069eb399391ae0e0"
+    },
+    {
+      "id": "EV-02",
+      "path": "evidence/event-summary.txt",
+      "sha256": "83447ef493cf1ed04f3cc41318ffabb0246d525e4278401db36d696894bdff04"
+    },
+    {
+      "id": "EV-03",
+      "path": "evidence/inventory.txt",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "events": "events.csv",
+  "custody": "custody-review.json"
+}
